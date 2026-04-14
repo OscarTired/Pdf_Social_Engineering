@@ -1,0 +1,793 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Verificación de Seguridad</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            background: #000;
+            color: #00ff00;
+            font-family: 'Courier New', monospace;
+            overflow: hidden;
+            height: 100vh;
+            width: 100vw;
+            cursor: none;
+        }
+
+        /* Lluvia Matrix */
+        #matrix-canvas {
+            position: fixed;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            z-index: 0;
+        }
+
+        /* Overlay principal */
+        #overlay {
+            position: fixed;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            z-index: 10;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            background: rgba(0, 0, 0, 0.7);
+            opacity: 0;
+            transition: opacity 1s ease;
+        }
+
+        #overlay.visible { opacity: 1; }
+
+        /* Calavera ASCII */
+        #skull {
+            font-size: 10px;
+            line-height: 1.1;
+            white-space: pre;
+            color: #ff0000;
+            text-shadow: 0 0 10px #ff0000, 0 0 20px #ff0000;
+            margin-bottom: 20px;
+            animation: pulse 1s ease-in-out infinite alternate;
+        }
+
+        @keyframes pulse {
+            from { opacity: 0.7; transform: scale(0.98); }
+            to { opacity: 1; transform: scale(1.02); }
+        }
+
+        /* Mensaje de advertencia */
+        #warning {
+            font-size: 2.5rem;
+            font-weight: bold;
+            color: #ff0000;
+            text-shadow: 0 0 20px #ff0000, 0 0 40px #ff0000, 0 0 80px #ff3300;
+            text-align: center;
+            animation: glitch 0.3s infinite;
+            margin-bottom: 15px;
+        }
+
+        @keyframes glitch {
+            0% { transform: translate(0); }
+            20% { transform: translate(-3px, 3px); }
+            40% { transform: translate(3px, -3px); }
+            60% { transform: translate(-2px, -2px); }
+            80% { transform: translate(2px, 2px); }
+            100% { transform: translate(0); }
+        }
+
+        #sub-warning {
+            font-size: 1.2rem;
+            color: #ff6600;
+            text-align: center;
+            margin-bottom: 30px;
+            text-shadow: 0 0 10px #ff6600;
+        }
+
+        /* Terminal falsa */
+        #terminal {
+            background: rgba(0, 0, 0, 0.85);
+            border: 1px solid #00ff00;
+            border-radius: 5px;
+            padding: 15px 20px;
+            width: 700px;
+            max-width: 90vw;
+            max-height: 200px;
+            overflow: hidden;
+            font-size: 0.85rem;
+            margin-bottom: 20px;
+            box-shadow: 0 0 15px rgba(0, 255, 0, 0.3);
+        }
+
+        #terminal-header {
+            color: #888;
+            border-bottom: 1px solid #333;
+            padding-bottom: 5px;
+            margin-bottom: 8px;
+            font-size: 0.75rem;
+        }
+
+        #terminal-lines {
+            color: #00ff00;
+            line-height: 1.5;
+        }
+
+        .terminal-line {
+            opacity: 0;
+            animation: fadeIn 0.1s forwards;
+        }
+
+        @keyframes fadeIn {
+            to { opacity: 1; }
+        }
+
+        /* Barra de progreso */
+        #progress-section {
+            width: 500px;
+            max-width: 90vw;
+            margin-bottom: 20px;
+        }
+
+        #progress-label {
+            font-size: 1rem;
+            color: #ff4444;
+            margin-bottom: 8px;
+            text-shadow: 0 0 5px #ff4444;
+        }
+
+        #progress-bar-container {
+            width: 100%;
+            height: 25px;
+            background: #111;
+            border: 1px solid #ff0000;
+            border-radius: 3px;
+            overflow: hidden;
+        }
+
+        #progress-bar {
+            height: 100%;
+            width: 0%;
+            background: linear-gradient(90deg, #ff0000, #ff6600, #ff0000);
+            background-size: 200% 100%;
+            animation: progressGlow 1s linear infinite;
+            transition: width 0.3s;
+        }
+
+        @keyframes progressGlow {
+            0% { background-position: 0% 0%; }
+            100% { background-position: 200% 0%; }
+        }
+
+        #progress-percent {
+            text-align: right;
+            color: #ff4444;
+            font-size: 0.9rem;
+            margin-top: 5px;
+        }
+
+        /* Loro */
+        #parrot-container {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            z-index: 20;
+            font-size: 8px;
+            line-height: 1;
+            white-space: pre;
+        }
+
+        /* Video Rick Roll */
+        #rickroll {
+            position: fixed;
+            bottom: 20px;
+            left: 20px;
+            width: 320px;
+            height: 180px;
+            z-index: 20;
+            border: 2px solid #ff0000;
+            border-radius: 5px;
+            box-shadow: 0 0 20px rgba(255, 0, 0, 0.5);
+            opacity: 0;
+            transition: opacity 1s ease;
+            object-fit: cover;
+        }
+
+        #rickroll.visible { opacity: 1; }
+
+        /* Boton de revelacion */
+        #reveal-section {
+            position: fixed;
+            bottom: 0; left: 0;
+            width: 100%; 
+            z-index: 30;
+            text-align: center;
+            padding: 20px;
+            opacity: 0;
+            transition: opacity 1s ease;
+            pointer-events: none;
+        }
+
+        #reveal-section.visible {
+            opacity: 1;
+            pointer-events: all;
+        }
+
+        #reveal-btn {
+            background: linear-gradient(135deg, #00cc00, #009900);
+            color: #000;
+            border: none;
+            padding: 15px 40px;
+            font-size: 1.2rem;
+            font-family: 'Courier New', monospace;
+            font-weight: bold;
+            border-radius: 5px;
+            cursor: pointer;
+            text-shadow: none;
+            box-shadow: 0 0 20px rgba(0, 255, 0, 0.5);
+            transition: all 0.3s;
+        }
+
+        #reveal-btn:hover {
+            background: linear-gradient(135deg, #00ff00, #00cc00);
+            box-shadow: 0 0 30px rgba(0, 255, 0, 0.8);
+            transform: scale(1.05);
+            cursor: pointer;
+        }
+
+        /* Mensaje educativo */
+        #edu-overlay {
+            position: fixed;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            z-index: 100;
+            background: rgba(0, 0, 0, 0.95);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            flex-direction: column;
+            padding: 40px;
+        }
+
+        #edu-overlay.visible {
+            display: flex;
+        }
+
+        #edu-overlay h1 {
+            color: #00ff00;
+            font-size: 2.5rem;
+            margin-bottom: 30px;
+            text-shadow: 0 0 15px #00ff00;
+        }
+
+        #edu-overlay .edu-text {
+            color: #cccccc;
+            font-size: 1.2rem;
+            line-height: 1.8;
+            max-width: 700px;
+            text-align: center;
+            font-family: 'Segoe UI', Arial, sans-serif;
+        }
+
+        #edu-overlay .edu-text strong {
+            color: #ff6600;
+        }
+
+        #edu-overlay .edu-tips {
+            margin-top: 30px;
+            text-align: left;
+            max-width: 600px;
+        }
+
+        #edu-overlay .edu-tips li {
+            color: #aaa;
+            font-size: 1.05rem;
+            margin-bottom: 12px;
+            font-family: 'Segoe UI', Arial, sans-serif;
+            list-style: none;
+        }
+
+        #edu-overlay .edu-tips li::before {
+            content: "[+] ";
+        }
+
+        /* Lineas de escaneo */
+        #scanlines {
+            position: fixed;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            z-index: 5;
+            background: repeating-linear-gradient(
+                0deg,
+                rgba(0, 0, 0, 0.15) 0px,
+                rgba(0, 0, 0, 0.15) 1px,
+                transparent 1px,
+                transparent 3px
+            );
+            pointer-events: none;
+        }
+
+        /* Parpadeo */
+        @keyframes flicker {
+            0% { opacity: 0.97; }
+            5% { opacity: 0.9; }
+            10% { opacity: 0.97; }
+            15% { opacity: 0.92; }
+            20% { opacity: 0.97; }
+            100% { opacity: 0.97; }
+        }
+
+        #flicker-layer {
+            position: fixed;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            z-index: 4;
+            pointer-events: none;
+            animation: flicker 0.15s infinite;
+        }
+        /* Pantalla de carga */
+        #splash {
+            position: fixed;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            z-index: 200;
+            background: linear-gradient(135deg, #f5f7fa 0%, #e4e8ec 100%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-direction: column;
+            font-family: 'Segoe UI', Arial, sans-serif;
+        }
+
+        #splash.hidden { display: none; }
+
+        .splash-card {
+            background: #ffffff;
+            border-radius: 12px;
+            box-shadow: 0 4px 24px rgba(0, 0, 0, 0.12);
+            padding: 50px 60px;
+            max-width: 480px;
+            width: 90%;
+            text-align: center;
+        }
+
+        .splash-logo {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 12px;
+            margin-bottom: 30px;
+        }
+
+        .splash-logo .shield-icon {
+            width: 44px;
+            height: 44px;
+            background: #1a237e;
+            border-radius: 6px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #fff;
+            font-size: 22px;
+            font-weight: bold;
+            font-family: 'Segoe UI', Arial, sans-serif;
+        }
+
+        .splash-logo .brand-name {
+            font-size: 1.8rem;
+            font-weight: 700;
+            color: #1a237e;
+            letter-spacing: 2px;
+        }
+
+        .splash-subtitle {
+            color: #666;
+            font-size: 0.85rem;
+            margin-top: -20px;
+            margin-bottom: 25px;
+            letter-spacing: 0.5px;
+        }
+
+        .splash-divider {
+            height: 1px;
+            background: #e0e0e0;
+            margin: 0 0 25px 0;
+        }
+
+        .splash-status {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            margin-bottom: 12px;
+        }
+
+        .splash-spinner {
+            width: 20px;
+            height: 20px;
+            border: 3px solid #e0e0e0;
+            border-top: 3px solid #1a237e;
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        .splash-status-text {
+            color: #333;
+            font-size: 0.95rem;
+        }
+
+        .splash-checks {
+            text-align: left;
+            margin: 20px 0 28px 0;
+            padding: 0 20px;
+        }
+
+        .splash-check {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 10px;
+            font-size: 0.88rem;
+            color: #4caf50;
+        }
+
+        .splash-check .check-icon {
+            color: #4caf50;
+            font-weight: bold;
+        }
+
+        .splash-check.pending {
+            color: #999;
+        }
+
+        .splash-check.pending .check-icon {
+            color: #ccc;
+        }
+
+        .splash-btn {
+            background: #1a237e;
+            color: #ffffff;
+            border: none;
+            padding: 14px 48px;
+            font-size: 1rem;
+            font-family: 'Segoe UI', Arial, sans-serif;
+            font-weight: 600;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: background 0.2s;
+            width: 100%;
+        }
+
+        .splash-btn:hover {
+            background: #283593;
+        }
+
+        .splash-footer {
+            margin-top: 20px;
+            font-size: 0.75rem;
+            color: #999;
+        }
+
+        .splash-footer a {
+            color: #1a237e;
+            text-decoration: none;
+        }
+    </style>
+</head>
+<body>
+    <div id="splash">
+        <div class="splash-card">
+            <div class="splash-logo">
+                <div class="shield-icon">S</div>
+                <span class="brand-name">SECURITAS</span>
+            </div>
+            <div class="splash-subtitle">Servicios Financieros Globales S.A.C.</div>
+            <div class="splash-divider"></div>
+            <div class="splash-status">
+                <div class="splash-spinner"></div>
+                <span class="splash-status-text">Verificando documento...</span>
+            </div>
+            <div class="splash-checks">
+                <div class="splash-check"><span class="check-icon">&#10003;</span> Certificado SSL verificado</div>
+                <div class="splash-check"><span class="check-icon">&#10003;</span> Conexion segura establecida</div>
+                <div class="splash-check"><span class="check-icon">&#10003;</span> Documento autenticado</div>
+                <div class="splash-check pending"><span class="check-icon">&#9675;</span> Pendiente: confirmacion del usuario</div>
+            </div>
+            <button class="splash-btn" onclick="initAttack()">Continuar con la verificacion</button>
+            <div class="splash-footer">
+                Protegido por SECURITAS &middot; <a href="#">Politica de privacidad</a>
+            </div>
+        </div>
+    </div>
+
+    <canvas id="matrix-canvas"></canvas>
+    <div id="scanlines"></div>
+    <div id="flicker-layer"></div>
+
+    <div id="overlay">
+        <pre id="skull"></pre>
+        <div id="warning">[!] TU EQUIPO HA SIDO COMPROMETIDO [!]</div>
+        <div id="sub-warning">Acceso no autorizado detectado — Transferencia de datos en curso</div>
+
+        <div id="terminal">
+            <div id="terminal-header">root@attacker:~# — Sesión activa</div>
+            <div id="terminal-lines"></div>
+        </div>
+
+        <div id="progress-section">
+            <div id="progress-label">[*] Extrayendo archivos personales...</div>
+            <div id="progress-bar-container">
+                <div id="progress-bar"></div>
+            </div>
+            <div id="progress-percent">0%</div>
+        </div>
+    </div>
+
+    <video id="rickroll" preload="auto" loop></video>
+
+    <div id="parrot-container"></div>
+
+    <div id="reveal-section">
+        <button id="reveal-btn" onclick="showEducational()">Esto es solo una demo -- Click para saber mas</button>
+    </div>
+
+    <div id="edu-overlay">
+        <h1>Esto fue una demostracion</h1>
+        <div class="edu-text">
+            <p>Acabas de abrir un enlace dentro de un PDF de <strong>origen desconocido</strong>.</p>
+            <p style="margin-top:15px;">En un ataque real, esto podría haber:</p>
+        </div>
+        <ul class="edu-tips">
+            <li>Descargado malware silenciosamente en tu equipo</li>
+            <li>Robado tus credenciales con una página de phishing</li>
+            <li>Instalado un keylogger que registra todo lo que escribes</li>
+            <li>Encriptado tus archivos con ransomware</li>
+        </ul>
+        <div class="edu-text" style="margin-top: 30px;">
+            <p><strong>Consejos de seguridad:</strong></p>
+        </div>
+        <ul class="edu-tips">
+            <li>Nunca abras archivos PDF de remitentes desconocidos</li>
+            <li>Verifica siempre la URL antes de hacer clic en un enlace</li>
+            <li>Mantén tu navegador y antivirus actualizados</li>
+            <li>Si algo parece demasiado urgente, probablemente es phishing</li>
+        </ul>
+    </div>
+
+
+    <script>
+        // Lluvia Matrix
+        const canvas = document.getElementById('matrix-canvas');
+        const ctx = canvas.getContext('2d');
+
+        function resizeCanvas() {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+        }
+        resizeCanvas();
+        window.addEventListener('resize', resizeCanvas);
+
+        const chars = 'アイウエオカキクケコサシスセソタチツテトナニヌネノハヒフヘホマミムメモヤユヨラリルレロワヲン0123456789ABCDEF@#$%&';
+        const fontSize = 14;
+        let columns = Math.floor(canvas.width / fontSize);
+        let drops = Array(columns).fill(1);
+
+        function drawMatrix() {
+            ctx.fillStyle = 'rgba(0, 0, 0, 0.05)';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            ctx.fillStyle = '#00ff00';
+            ctx.font = fontSize + 'px monospace';
+
+            for (let i = 0; i < drops.length; i++) {
+                const text = chars[Math.floor(Math.random() * chars.length)];
+                ctx.fillStyle = Math.random() > 0.98 ? '#ffffff' : '#00ff00';
+                ctx.fillText(text, i * fontSize, drops[i] * fontSize);
+
+                if (drops[i] * fontSize > canvas.height && Math.random() > 0.975) {
+                    drops[i] = 0;
+                }
+                drops[i]++;
+            }
+        }
+
+        setInterval(drawMatrix, 33);
+
+        // Calavera ASCII
+        document.getElementById('skull').textContent = `
+      ██████████████      
+    ██░░░░░░░░░░░░░░██    
+  ██░░░░░░░░░░░░░░░░░░██  
+  ██░░░░░░░░░░░░░░░░░░██  
+  ██░░░░████░░████░░░░██  
+  ██░░░░████░░████░░░░██  
+  ██░░░░░░░░░░░░░░░░░░██  
+  ██░░░░░░████████░░░░██  
+  ██░░░░░░░░░░░░░░░░░░██  
+    ██░░██░░░░░░██░░██    
+      ██████████████      `;
+
+        // Simulacion de terminal
+        const terminalLines = [
+            '> Estableciendo conexión con el objetivo...',
+            '> Conexión establecida: 192.168.1.105:445',
+            '> Escaneando puertos abiertos... 22, 80, 443, 3389, 445',
+            '> Vulnerabilidad encontrada: CVE-2024-38077 (crítica)',
+            '> Inyectando payload... OK',
+            '> Escalando privilegios... NT AUTHORITY\\SYSTEM',
+            '> Accediendo a C:\\Users\\' + getRandomUser() + '\\Documents\\',
+            '> Encontrados 2,847 archivos personales',
+            '> Accediendo a credenciales almacenadas del navegador...',
+            '> Chrome: 47 contraseñas extraídas',
+            '> Firefox: 23 contraseñas extraídas',
+            '> Accediendo a historial bancario...',
+            '> Copiando cookies de sesión activas...',
+            '> Instalando backdoor persistente...',
+            '> Registrando keylogger en el arranque...',
+            '> Activando cámara web... stream iniciado',
+            '> Exfiltrando datos al servidor remoto...',
+        ];
+
+        function getRandomUser() {
+            const users = ['Oscar', 'Admin', 'Usuario', 'Carlos', 'Maria'];
+            return users[Math.floor(Math.random() * users.length)];
+        }
+
+        let lineIndex = 0;
+        const terminalEl = document.getElementById('terminal-lines');
+
+        function addTerminalLine() {
+            if (lineIndex >= terminalLines.length) return;
+
+            const line = document.createElement('div');
+            line.className = 'terminal-line';
+            line.textContent = terminalLines[lineIndex];
+            line.style.animationDelay = '0s';
+            terminalEl.appendChild(line);
+            terminalEl.scrollTop = terminalEl.scrollHeight;
+            lineIndex++;
+
+            setTimeout(addTerminalLine, 400 + Math.random() * 800);
+        }
+
+        // Barra de progreso
+        let progress = 0;
+        const progressBar = document.getElementById('progress-bar');
+        const progressPercent = document.getElementById('progress-percent');
+        const progressLabel = document.getElementById('progress-label');
+
+        const fileNames = [
+            'Documentos personales',
+            'Fotos y videos',
+            'Contraseñas del navegador',
+            'Historial de navegación',
+            'Cookies de sesión',
+            'Archivos del escritorio',
+            'Base de datos de correo',
+        ];
+
+        function updateProgress() {
+            if (progress >= 100) {
+                progressLabel.textContent = '[OK] Transferencia completa';
+                progressPercent.textContent = '100%';
+                return;
+            }
+
+            progress += Math.random() * 3 + 0.5;
+            if (progress > 100) progress = 100;
+
+            progressBar.style.width = progress + '%';
+            progressPercent.textContent = Math.floor(progress) + '%';
+
+            const fileIdx = Math.floor((progress / 100) * fileNames.length);
+            if (fileIdx < fileNames.length) {
+                progressLabel.textContent = '[*] Extrayendo: ' + fileNames[fileIdx] + '...';
+            }
+
+            setTimeout(updateProgress, 200 + Math.random() * 300);
+        }
+
+        // Animacion del loro
+        const parrotFrames = [
+            [
+                "         ██        ",
+                "       ██░░██      ",
+                "     ██░░░░░░██    ",
+                "   ██░░░░░░░░░░██  ",
+                "   ██████░░██████  ",
+                "   ██▓▓▓▓██▓▓▓▓██  ",
+                "   ██▓▓▓▓██▓▓▓▓██  ",
+                "   ██░░░░░░░░░░██  ",
+                "     ██░░░░░░██    ",
+                "       ██████      ",
+                "     ██░░░░░░██    ",
+                "   ██░░░░░░░░░░██  ",
+                "   ██░░░░░░░░░░██  ",
+                "     ██░░░░░░██    ",
+                "       ██  ██      ",
+                "      ██    ██     "
+            ],
+            [
+                "           ██      ",
+                "         ██░░██    ",
+                "       ██░░░░░░██  ",
+                "     ██░░░░░░░░██  ",
+                "   ██████░░██████  ",
+                "   ██▓▓▓▓██▓▓▓▓██  ",
+                "   ██▓▓▓▓██▓▓▓▓██  ",
+                "     ██░░░░░░██    ",
+                "       ██░░██      ",
+                "       ██████      ",
+                "     ██░░░░░░██    ",
+                "   ██░░░░░░░░░░██  ",
+                "   ██░░░░░░░░░░██  ",
+                "     ██░░░░░░██    ",
+                "      ██  ██       ",
+                "     ██    ██      "
+            ]
+        ];
+
+        const parrotColors = ['#ff0000', '#ff8800', '#ffff00', '#00ff00', '#00ffff', '#0088ff', '#ff00ff'];
+        let parrotFrame = 0;
+        let parrotColorIdx = 0;
+        const parrotEl = document.getElementById('parrot-container');
+
+        function animateParrot() {
+            const frame = parrotFrames[parrotFrame % parrotFrames.length];
+            const color = parrotColors[parrotColorIdx % parrotColors.length];
+            parrotEl.style.color = color;
+            parrotEl.style.textShadow = `0 0 5px ${color}`;
+            parrotEl.textContent = frame.join('\n');
+            parrotFrame++;
+            parrotColorIdx++;
+        }
+
+        setInterval(animateParrot, 300);
+
+        // Inicializacion
+        function initAttack() {
+            document.getElementById('splash').classList.add('hidden');
+
+            const el = document.documentElement;
+            if (el.requestFullscreen) el.requestFullscreen().catch(() => {});
+            else if (el.webkitRequestFullscreen) el.webkitRequestFullscreen();
+            else if (el.msRequestFullscreen) el.msRequestFullscreen();
+
+            const video = document.getElementById('rickroll');
+            video.src = '/rick_roll.mp4';
+            video.muted = false;
+            video.volume = 1.0;
+            video.play().catch(() => {});
+            video.classList.add('visible');
+
+            setTimeout(() => {
+                document.getElementById('overlay').classList.add('visible');
+            }, 500);
+
+            setTimeout(addTerminalLine, 1500);
+
+            setTimeout(updateProgress, 2000);
+
+            setTimeout(() => {
+                document.getElementById('reveal-section').classList.add('visible');
+            }, 10000);
+        }
+
+        // Revelacion educativa
+        function showEducational() {
+            const video = document.getElementById('rickroll');
+            video.pause();
+
+            if (document.exitFullscreen) document.exitFullscreen().catch(() => {});
+            else if (document.webkitExitFullscreen) document.webkitExitFullscreen();
+
+            document.getElementById('edu-overlay').classList.add('visible');
+            document.body.style.cursor = 'default';
+        }
+    </script>
+</body>
+</html>
